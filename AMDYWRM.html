@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMDYWRM - Desktop Edition</title>
+    <!-- Modern Clean Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #6c5ce7;
+            --accent-glow: rgba(108, 92, 231, 0.4);
+            --bg-color: #0f172a;
+            --glass-panel: rgba(30, 41, 59, 0.75);
+            --glass-solid: #1e293b; 
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --msg-user-bg: #6c5ce7;
+            --msg-ai-bg: #1e293b;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-image: radial-gradient(circle at 15% 50%, rgba(108, 92, 231, 0.15) 0%, transparent 25%),
+                              radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.1) 0%, transparent 25%);
+        }
+
+        /* --- BACKGROUND PARTICLES --- */
+        #bg-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* --- APP CONTAINER --- */
+        .app-container {
+            position: relative;
+            z-index: 10;
+            width: 92%;
+            max-width: 1100px;
+            height: 85vh;
+            display: flex;
+            background: var(--glass-panel);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.6), 
+                        0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background: rgba(15, 23, 42, 0.4);
+            border-right: 1px solid var(--glass-border);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .brand-container { margin-bottom: 20px; }
+
+        .brand {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 8px; height: 8px;
+            background-color: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+            100% { opacity: 0.5; transform: scale(1); }
+        }
+
+        .brand-sub {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+            opacity: 0.8;
+        }
+
+        /* SUGGESTIONS SECTION */
+        .suggestions-box {
+            margin-top: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            /* Scrollbar for suggestions if needed */
+            scrollbar-width: thin;
+            scrollbar-color: #334155 transparent;
+        }
+        
+        .suggestion-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .suggestion-chip {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+        
+        .suggestion-chip:hover {
+            background: rgba(108, 92, 231, 0.1);
+            border-color: rgba(108, 92, 231, 0.3);
+            color: #fff;
+            transform: translateX(3px);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .control-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            padding: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+        }
+        .control-item:hover { 
+            color: #fff; 
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .toggle-switch {
+            width: 40px; height: 22px;
+            background: #334155;
+            border-radius: 20px;
+            position: relative;
+            transition: 0.3s;
+        }
+        .toggle-switch::after {
+            content: ''; position: absolute;
+            top: 3px; left: 3px;
+            width: 16px; height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+        .active .toggle-switch { background: var(--accent); }
+        .active .toggle-switch::after { transform: translateX(18px); }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: auto;
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-secondary);
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: 0.2s;
+            width: 100%;
+        }
+        .btn-reset:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+        .btn-stop {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+        .btn-stop:hover { background: rgba(239, 68, 68, 0.25); color: #fff; border-color: var(--danger); }
+        .btn-stop:active { transform: scale(0.98); }
+
+        .footer-credit {
+            margin-top: 20px;
+            font-size: 0.7rem;
+            color: #475569;
+            text-align: center;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* --- MAIN CHAT AREA --- */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            min-width: 0;
+        }
+
+        #chat-stream {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 85%;
+            display: flex;
+            flex-direction: column;
+            animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(15px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .msg-user { align-self: flex-end; align-items: flex-end; }
+        .msg-ai { align-self: flex-start; align-items: flex-start; }
+
+        .bubble {
+            padding: 16px 20px;
+            border-radius: 20px;
+            font-size: 1rem;
+            line-height: 1.5;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            word-wrap: break-word;
+        }
+
+        .msg-user .bubble {
+            background: linear-gradient(135deg, #6c5ce7 0%, #8b5cf6 100%);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-ai .bubble {
+            background: var(--msg-ai-bg);
+            color: #e2e8f0;
+            border: 1px solid var(--glass-border);
+            border-bottom-left-radius: 4px;
+        }
+        
+        .msg-ai.memory-hit .bubble {
+            border-left: 3px solid #f59e0b;
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0%, transparent 100%);
+        }
+
+        .msg-meta {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-top: 6px;
+            opacity: 0.7;
+            padding-left: 5px;
+        }
+
+        .msg-label { font-size: 0.75rem; color: var(--text-secondary); font-weight: 500; }
+        .msg-time { font-size: 0.65rem; color: #64748b; }
+
+        .wiki-img {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-top: 15px;
+            border: 1px solid var(--glass-border);
+        }
+
+        /* --- INPUT AREA --- */
+        .input-wrapper {
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.6);
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        #user-input {
+            flex: 1;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            min-width: 0;
+            transition: all 0.3s;
+        }
+        
+        #user-input:focus {
+            background: rgba(30, 41, 59, 0.9);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        #send-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0 24px;
+            border-radius: 16px;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(108, 92, 231, 0.3);
+            white-space: nowrap;
+        }
+        
+        #send-btn:hover { background: #7c6df8; }
+        #send-btn:active { transform: scale(0.96); }
+
+        /* Loader Animation */
+        .dots-loader { display: flex; align-items: center; gap: 4px; height: 24px; }
+        .dot {
+            width: 6px; height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="app-container">
+        
+        <div class="sidebar" id="sidebar">
+            <div style="flex: 1; display: flex; flex-direction: column;">
+                <div class="brand-container">
+                    <div class="brand">
+                        I'm AMDYWRM
+                        <div class="status-dot" title="System Online"></div>
+                    </div>
+                    <div class="brand-sub">An AI chat model</div>
+                </div>
+
+                <div class="suggestions-box" id="suggestions-box">
+                    <div class="suggestion-title">Try asking...</div>
+                    <!-- Suggestions will be injected here -->
+                </div>
+
+                <div class="controls">
+                    <div class="control-item active" id="voice-toggle" onclick="toggleVoice()">
+                        <span>Voice Response</span>
+                        <div class="toggle-switch"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-reset btn-stop" onclick="stopAction()">
+                    <span style="display:flex; align-items:center; justify-content:center; gap:8px;">
+                        ■ Stop Response
+                    </span>
+                </button>
+            </div>
+            <div class="footer-credit">Designed by YRJ</div>
+        </div>
+
+        <div class="chat-area">
+            <div id="chat-stream"></div>
+            <div class="input-wrapper">
+                <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off">
+                <button id="send-btn" onclick="handleInteraction()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DB_KEY = 'amdywrm_memory_final';
+        let memory = { history: [], facts: {}, userName: null, preferences: { voice: true } };
+        let abortController = null;
+
+        function initSystem() {
+            const saved = localStorage.getItem(DB_KEY);
+            if (saved) {
+                const loaded = JSON.parse(saved);
+                // We load preferences and facts, but we FORCE history to be empty on reload.
+                memory = {
+                    history: [], 
+                    facts: loaded.facts || {},
+                    userName: loaded.userName || null,
+                    preferences: loaded.preferences || { voice: true }
+                };
+                
+                const voiceToggle = document.getElementById('voice-toggle');
+                if (!memory.preferences.voice) voiceToggle.classList.remove('active');
+            } 
+            
+            // Generate suggestions and Greet (Fresh Session)
+            generateSuggestions();
+            greetUser(true); // Save the new greeting to the (now empty) history
+        }
+
+        function generateSuggestions() {
+            const prompts = [
+                "Flip a coin", "Roll a dice", "Tell me a joke",
+                "Calculate 12 * 12", "What is Quantum Physics?",
+                "History of the Internet", "What time is it?",
+                "Who is Nikola Tesla?", "Today's date",
+                "Calculate 100 / 4", "Who made you?",
+                "Theory of Relativity", "How are you?"
+            ];
+            
+            // Shuffle and pick 3 random ones
+            const shuffled = prompts.sort(() => 0.5 - Math.random());
+            const selected = shuffled.slice(0, 3);
+            
+            const container = document.getElementById('suggestions-box');
+            // Keep title, remove old chips
+            const title = container.querySelector('.suggestion-title');
+            container.innerHTML = '';
+            container.appendChild(title);
+
+            selected.forEach(text => {
+                const chip = document.createElement('div');
+                chip.className = 'suggestion-chip';
+                chip.innerText = text;
+                chip.onclick = () => {
+                    const input = document.getElementById('user-input');
+                    input.value = text;
+                    handleInteraction();
+                };
+                container.appendChild(chip);
+            });
+        }
+
+        function getHumanGreeting(name) {
+            const now = new Date();
+            const hour = now.getHours();
+            let time = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+            const variations = [
+                `${time}, ${name}! How can I assist you?`,
+                `${time}, ${name}. Hope you're doing well!`,
+                `Hey ${name}! Ready to help.`,
+                `Hi ${name}. What's on your mind?`
+            ];
+            return variations[Math.floor(Math.random() * variations.length)];
+        }
+
+        function greetUser(save = false) {
+            const name = memory.userName ? memory.userName : "there";
+            const greeting = getHumanGreeting(name);
+            renderMessage(greeting, 'ai', 'System', save);
+            if(save) speak(greeting);
+        }
+
+        function saveMemory() { localStorage.setItem(DB_KEY, JSON.stringify(memory)); }
+
+        function stopAction() {
+            window.speechSynthesis.cancel();
+            if (abortController) { abortController.abort(); abortController = null; }
+            document.querySelectorAll('.dots-loader').forEach(el => el.closest('.message').remove());
+        }
+
+        const userInput = document.getElementById('user-input');
+        const chatStream = document.getElementById('chat-stream');
+        userInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') handleInteraction(); });
+
+        async function handleInteraction() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            renderMessage(text, 'user', 'You', true);
+            userInput.value = '';
+            
+            if(abortController) abortController.abort();
+            abortController = new AbortController();
+
+            const lower = text.toLowerCase();
+            
+            // --- NEW ASSISTANT TASKS ---
+
+            // Math Calculation (Simple regex protection)
+            const mathMatch = lower.match(/(?:calculate|solve|math) (.+)/);
+            if (mathMatch) {
+                const expression = mathMatch[1].replace(/[^0-9+\-*/(). ]/g, ''); // Sanitize
+                try {
+                    // Safe-ish eval for numbers only
+                    const result = Function('"use strict";return (' + expression + ')')();
+                    const reply = `The answer is <strong>${result}</strong>.`;
+                    await simulateDelay(500);
+                    renderMessage(reply, 'ai', 'Calculator', true);
+                    speak(`The answer is ${result}`);
+                    return;
+                } catch (e) {
+                    renderMessage("I couldn't solve that math problem. Please check the format.", 'ai', 'Calculator', true);
+                    return;
+                }
+            }
+
+            // Coin Flip
+            if (lower.includes("flip a coin") || lower.includes("toss a coin") || lower.includes("heads or tails")) {
+                await simulateDelay(600);
+                const result = Math.random() < 0.5 ? "Heads" : "Tails";
+                const reply = `I flipped a coin and it landed on... <strong>${result}</strong>!`;
+                renderMessage(reply, 'ai', 'Randomizer', true);
+                speak(`It's ${result}`);
+                return;
+            }
+
+            // Dice Roll
+            if (lower.includes("roll a dice") || lower.includes("roll a die")) {
+                await simulateDelay(600);
+                const result = Math.floor(Math.random() * 6) + 1;
+                const reply = `I rolled a dice. The number is <strong>${result}</strong>.`;
+                renderMessage(reply, 'ai', 'Randomizer', true);
+                speak(`I rolled a ${result}`);
+                return;
+            }
+
+            // Joke
+            if (lower.includes("joke") || lower.includes("funny")) {
+                const jokes = [
+                    "Why do programmers prefer dark mode? Because light attracts bugs.",
+                    "How many programmers does it take to change a light bulb? None, that's a hardware problem.",
+                    "I told my computer I needed a break, and now it won't stop sending me Kit-Kats.",
+                    "Why did the developer go broke? Because he used up all his cache.",
+                    "A SQL query walks into a bar, walks up to two tables and asks, 'Can I join you?'"
+                ];
+                const joke = jokes[Math.floor(Math.random() * jokes.length)];
+                await simulateDelay(600);
+                renderMessage(joke, 'ai', 'Jester', true);
+                speak(joke);
+                return;
+            }
+
+            // Time & Date
+            if (lower.includes("time")) {
+                const reply = `It is currently ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}.`;
+                renderMessage(reply, 'ai', 'Assistant', true); speak(reply); return;
+            }
+            if (lower.includes("date") || lower.includes("day is it")) {
+                const reply = `Today is ${new Date().toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'})}.`;
+                renderMessage(reply, 'ai', 'Assistant', true); speak(reply); return;
+            }
+
+            // Greetings
+            const greetings = ['hello', 'hi', 'hey', 'greetings', 'yo', 'good morning', 'good afternoon', 'good evening'];
+            if (greetings.some(g => lower.startsWith(g))) {
+                const name = memory.userName || "friend";
+                const reply = getHumanGreeting(name);
+                await simulateDelay(600);
+                renderMessage(reply, 'ai', 'Assistant', true);
+                speak(reply);
+                return;
+            }
+
+            // Chit Chat
+            if (lower.includes("how are you") || lower.includes("how's it going")) {
+                const reply = "Systems optimal! How about you?";
+                await simulateDelay(600);
+                renderMessage(reply, 'ai', 'Assistant', true); speak(reply); return;
+            }
+
+            // Identity
+            if (lower.includes("who are you") || lower.includes("what are you") || lower.includes("who made you") || lower.includes("about yourself")) {
+                const reply = "I'm AMDYWRM short for Artificial Mind Designed for Your Written Referenced Messages, I'm dream project of my Developer/Designer";
+                await simulateDelay(600);
+                renderMessage(reply, 'ai', 'Assistant', true); 
+                speak("I'm AMDYWRM, short for Artificial Mind Designed for Your Written Referenced Messages. I'm the dream project of my Developer."); 
+                return;
+            }
+
+            // Memory Write
+            const learnMatch = lower.match(/(?:note|remember|learn) that (.+) is (.+)/);
+            if (learnMatch) {
+                const key = learnMatch[1].trim(); const val = learnMatch[2].trim();
+                memory.facts[key] = val; saveMemory();
+                await simulateDelay(800);
+                const reply = `Saved: <strong>${key}</strong> is <strong>${val}</strong>.`;
+                renderMessage(reply, 'ai', 'Memory', true); speak(`I noted that ${key} is ${val}`); return;
+            }
+
+            // Name
+            const nameMatch = lower.match(/(?:my name is|i am|call me) (.+)/);
+            if (nameMatch && !lower.includes('what')) {
+                const name = nameMatch[1].replace(/[^a-zA-Z0-9 ]/g, "").trim();
+                if(name.length < 25) {
+                    memory.userName = name; saveMemory();
+                    await simulateDelay(600);
+                    renderMessage(`Nice to meet you, ${name}.`, 'ai', 'Memory', true); speak(`Nice to meet you ${name}`); return;
+                }
+            }
+
+            // Memory Read
+            const factKeys = Object.keys(memory.facts);
+            const foundKey = factKeys.find(k => lower.includes(k));
+            if (foundKey && (lower.includes('what') || lower.includes('remember'))) {
+                await simulateDelay(600);
+                renderMessage(`Recall: <strong>${foundKey}</strong> is ${memory.facts[foundKey]}.`, 'ai memory-hit', 'Personal Memory', true);
+                speak(`I remember that ${foundKey} is ${memory.facts[foundKey]}`); return;
+            }
+
+            // Wikipedia Search
+            const loadId = showLoading();
+            try {
+                const stopWords = ['what', 'is', 'who', 'was', 'tell', 'me', 'about', 'the', 'a', 'an', 'define', 'history', 'of', 'how', 'does', 'work', 'please', 'search', 'for'];
+                let searchTerms = lower.split(' ').filter(w => !stopWords.includes(w)).join(' ');
+                if (!searchTerms) searchTerms = text;
+
+                const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(searchTerms)}&gsrlimit=1&prop=extracts|pageimages&exintro&explaintext&pithumbsize=600&format=json&origin=*`;
+                const res = await fetch(url, { signal: abortController.signal });
+                const data = await res.json();
+                removeLoading(loadId);
+
+                if (data.query && data.query.pages) {
+                    const page = Object.values(data.query.pages)[0];
+                    let html = `<strong>${page.title}</strong><br>`;
+                    if (page.thumbnail) html += `<img src="${page.thumbnail.source}" class="wiki-img"><br>`;
+                    html += `<br>${page.extract}`;
+                    renderMessage(html, 'ai', 'Wikipedia', true); speak(page.extract);
+                } else {
+                    renderMessage("No results found in archives.", 'ai', 'System', true); speak("No results found.");
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    removeLoading(loadId);
+                    renderMessage("Network error.", 'ai', 'Error', true);
+                }
+            }
+        }
+
+        function simulateDelay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+        function renderMessage(html, sender, source, save, timestamp = null) {
+            const div = document.createElement('div');
+            div.className = `message msg-${sender} ${source === 'Personal Memory' ? 'memory-hit' : ''}`;
+            const time = timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            div.innerHTML = `<div class="bubble">${html}</div><div class="msg-meta"><span class="msg-label">${source || 'System'}</span><span class="msg-time">${time}</span></div>`;
+            chatStream.appendChild(div);
+            chatStream.scrollTop = chatStream.scrollHeight;
+            if (save) {
+                memory.history.push({ html, sender, source, time });
+                if(memory.history.length > 50) memory.history.shift();
+                saveMemory();
+            }
+        }
+
+        function showLoading() {
+            const id = 'loader-' + Date.now();
+            const div = document.createElement('div');
+            div.id = id; div.className = 'message msg-ai';
+            div.innerHTML = `<div class="bubble"><div class="dots-loader"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+            chatStream.appendChild(div); chatStream.scrollTop = chatStream.scrollHeight;
+            return id;
+        }
+
+        function removeLoading(id) { const el = document.getElementById(id); if(el) el.remove(); }
+        const synth = window.speechSynthesis;
+        function toggleVoice() {
+            memory.preferences.voice = !memory.preferences.voice;
+            document.getElementById('voice-toggle').classList.toggle('active', memory.preferences.voice);
+            if(!memory.preferences.voice) synth.cancel();
+            saveMemory();
+        }
+        function speak(text) {
+            if (!memory.preferences.voice) return;
+            synth.cancel();
+            const utter = new SpeechSynthesisUtterance(text.replace(/<[^>]*>?/gm, ''));
+            const voices = synth.getVoices();
+            const preferred = voices.find(v => v.name.includes('Google') && v.lang.includes('en'));
+            if(preferred) utter.voice = preferred;
+            synth.speak(utter);
+        }
+
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, particles = [], mouse = { x: null, y: null };
+        function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+        resize();
+
+        class Orb {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * width; this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.5; this.vy = (Math.random() - 0.5) * 0.5;
+                this.radius = Math.random() * 80 + 40; this.alpha = Math.random() * 0.15 + 0.05;
+                this.color = Math.random() > 0.5 ? '108, 92, 231' : '236, 72, 153';
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                if(mouse.x != null) {
+                    let dx = mouse.x - this.x, dy = mouse.y - this.y, dist = Math.sqrt(dx*dx + dy*dy);
+                    if(dist < 200) {
+                        this.x -= (dx/dist) * ((200-dist)/200) * 2; this.y -= (dy/dist) * ((200-dist)/200) * 2;
+                    }
+                }
+                if(this.x < -100 || this.x > width + 100 || this.y < -100 || this.y > height + 100) this.reset();
+            }
+            draw() {
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${this.color}, ${this.alpha})`; ctx.fill();
+            }
+        }
+        for(let i=0; i<18; i++) particles.push(new Orb());
+        function animate() {
+            ctx.clearRect(0, 0, width, height); particles.forEach(p => { p.update(); p.draw(); }); requestAnimationFrame(animate);
+        }
+        animate();
+        initSystem();
+    </script>
+</body>
+</html>
